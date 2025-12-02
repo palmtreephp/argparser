@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Palmtree\ArgParser;
 
@@ -7,39 +9,32 @@ use Palmtree\NameConverter\SnakeCaseToCamelCaseNameConverter;
 
 class ArgParser
 {
-    /** @var NameConverterInterface */
-    protected $nameConverter;
-    /** @var array */
-    protected $args;
+    private NameConverterInterface $nameConverter;
+    /** @var array<string, mixed> */
+    private array $args;
 
     /**
-     * @param array|string $args
+     * @param array<string, mixed>|string $args
      */
-    public function __construct($args = [], ?string $primary = '', ?NameConverterInterface $nameConverter = null)
+    public function __construct(array|string $args = [], ?string $primary = '', NameConverterInterface $nameConverter = new SnakeCaseToCamelCaseNameConverter())
     {
-        if (\is_string($args) && \func_num_args() > 1) {
-            $args = [$primary => $args];
+        if (\is_string($args)) {
+            if (\func_num_args() > 1) {
+                $args = [$primary => $args];
+            } else {
+                $args = [];
+            }
         }
 
-        // By default we convert args like error_message to errorMessage
-        if (!$nameConverter instanceof NameConverterInterface) {
-            $nameConverter = new SnakeCaseToCamelCaseNameConverter();
-        }
+        $this->args = $args;
 
         $this->setNameConverter($nameConverter);
-
-        $this->setArgs($args);
     }
 
-    /**
-     * @param object $object
-     */
-    public function parseSetters($object, bool $removeCalled = true): void
+    public function parseSetters(object $object, bool $removeCalled = true): void
     {
         foreach ($this->args as $key => $value) {
-            if ($this->nameConverter instanceof NameConverterInterface) {
-                $key = $this->nameConverter->normalize($key);
-            }
+            $key = $this->nameConverter->normalize($key);
 
             if ($method = $this->buildSetterMethod($object, $key)) {
                 $this->callCallable($object, $method, $value);
@@ -54,15 +49,13 @@ class ArgParser
     /**
      * Returns an array of resolved options from the current arguments
      * and given defaults.
+     *
+     * @param array<string, mixed> $defaults
+     * @return array<string, mixed>
      */
     public function resolveOptions(array $defaults): array
     {
         return array_replace_recursive($defaults, $this->args);
-    }
-
-    public function getArgs(): array
-    {
-        return $this->args;
     }
 
     public function setNameConverter(NameConverterInterface $nameConverter): self
@@ -77,14 +70,7 @@ class ArgParser
         return $this->nameConverter;
     }
 
-    public function setArgs(array $args): self
-    {
-        $this->args = $args;
-
-        return $this;
-    }
-
-    private function buildSetterMethod($object, string $key): ?string
+    private function buildSetterMethod(object $object, string $key): ?string
     {
         // Setter. e.g setFoo
         $method = 'set' . ucfirst($key);
@@ -94,7 +80,7 @@ class ArgParser
         }
 
         // Adder. e.g addFoo
-        if (substr($key, -1) === 's') {
+        if (str_ends_with($key, 's')) {
             $method = 'add' . ucfirst(substr($key, 0, -1));
 
             if (\is_callable([$object, $method])) {
@@ -105,7 +91,7 @@ class ArgParser
         return null;
     }
 
-    private function callCallable($object, $method, $value): void
+    private function callCallable(object $object, string $method, mixed $value): void
     {
         if (\is_array($value)) {
             try {
@@ -115,7 +101,7 @@ class ArgParser
 
                     return;
                 }
-            } catch (\ReflectionException $e) {
+            } catch (\ReflectionException) {
                 // do nothing
             }
         }
