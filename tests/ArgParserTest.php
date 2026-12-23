@@ -129,17 +129,18 @@ class ArgParserTest extends TestCase
         $object = new class {
             public string $name = '';
 
-            public function setName(string $name): void
+            public function setFirstName(string $name): void
             {
                 $this->name = $name;
             }
         };
 
-        $args = ['name' => 'John', 'other' => 'value'];
+        $args = ['first_name' => 'John', 'other' => 'value'];
         $parser = new ArgParser($args);
         $parser->parseSetters($object, true);
 
         $this->assertEquals('John', $object->name);
+        $this->assertSame(['other' => 'value'], $parser->resolveOptions([]));
     }
 
     public function testParseSettersWithArrayValue(): void
