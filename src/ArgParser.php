@@ -34,9 +34,9 @@ class ArgParser
     public function parseSetters(object $object, bool $removeCalled = true): void
     {
         foreach ($this->args as $key => $value) {
-            $key = $this->nameConverter->normalize($key);
+            $normalizedKey = $this->nameConverter->normalize($key);
 
-            if ($method = $this->buildSetterMethod($object, $key)) {
+            if ($method = $this->buildSetterMethod($object, $normalizedKey)) {
                 $this->callCallable($object, $method, $value);
 
                 if ($removeCalled) {
